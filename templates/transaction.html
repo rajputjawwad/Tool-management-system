@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Transaction List</title>
+  <!-- Bootstrap CSS CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background: linear-gradient(135deg, #d4fc79, #96e6a1);
+      overflow-x: hidden;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .page-header {
+      margin: 20px 0;
+    }
+    table {
+      background: white;
+    }
+    /* Sticky table header */
+    table thead th {
+      position: sticky;
+      top: 0;
+      background-color: #212529;
+      color: white;
+      z-index: 10;
+      border-bottom: 2px solid #dee2e6;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .table-responsive {
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    th:first-child {
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation Bar -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
+    <div class="container">
+      <div class="collapse navbar-collapse">
+        <ul class="navbar-nav ms-auto align-items-center">
+          <li class="nav-item mx-2">
+            <a class="btn btn-primary" href="/tools">Tools</a>
+          </li>
+          <li class="nav-item mx-2">
+            <a class="btn btn-success" href="/suppliers">Suppliers</a>
+          </li>
+          <li class="nav-item mx-2">
+            <a class="btn btn-info" href="/sites">Sites</a>
+          </li>
+          <li class="nav-item mx-2">
+            <a class="btn btn-info" href="/rate">Rates</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+
+    <!-- Header and Add Button -->
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+      <h2 class="page-header">Transactions</h2>
+      <a href="{{ url_for('transaction_add_form') }}" class="btn btn-primary">
+        Add New Transaction
+      </a>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="mt-3">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Transactions Table -->
+    <div class="table-responsive shadow-sm rounded mt-3">
+      <table class="table table-bordered table-striped table-hover">
+        <thead class="table-dark">
+          <tr>
+            <th>Transaction ID</th>
+            <th>Tool ID</th>
+            <th>Supplier ID</th>
+            <th>Site ID</th>
+            <th>PO No.</th>
+            <th>PO Date</th>
+            <th>Rate</th>  <!-- Added Rate header -->
+          </tr>
+        </thead>
+        <tbody>
+          {% if transactions %}
+            {% for transaction in transactions %}
+              <tr>
+                <td>{{ transaction.tr_id }}</td>
+                <td>{{ transaction.tool_id }}</td>
+                <td>{{ transaction.supplier_id }}</td>
+                <td>{{ transaction.site_id }}</td>
+                <td>{{ transaction.po_no }}</td>
+                <td>{{ transaction.po_date }}</td>
+                <td>{{ transaction.rate_pu or 'N/A' }}</td>  <!-- Added rate cell -->
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="text-center">No transactions found.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- Bootstrap JS Bundle CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

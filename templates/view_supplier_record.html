@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Requested Tools by Supplier</title>
+</head>
+<body>
+    <h2>Requested Tools by Supplier</h2>
+    <table border="1">
+        <tr>
+            <th>Supplier</th>
+            <th>Tool</th>
+        </tr>
+        {% for supplier, tool in records %}
+        <tr>
+            <td>{{ supplier or 'Unknown' }}</td>
+            <td>{{ tool }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    <a href="/">Back to Home</a>
+</body>
+</html>

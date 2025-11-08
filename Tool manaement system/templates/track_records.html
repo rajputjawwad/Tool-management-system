@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Track Records</title>
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body { background: #f8f9fa; }
+    .search-results { max-height: 250px; overflow-y: auto; position: absolute; z-index: 1000; width: 100%; }
+    .selected-tools li { cursor: pointer; margin-bottom: 4px; }
+    .selected-tools li:hover { background: #f1f1f1; }
+    .table-wrapper { max-height: 450px; overflow-y: auto; }
+    .filter-box { position: relative; }
+  </style>
+</head>
+<body>
+<div class="container mt-4">
+  <h3 class="mb-3">🔍 Track Records</h3>
+
+  <!-- Selected Tools -->
+  <div class="mb-3">
+    <h5>Selected Tools:</h5>
+    <ul id="selectedTools" class="list-group selected-tools"></ul>
+  </div>
+
+  <!-- Tool Search -->
+  <div class="mb-3 filter-box">
+    <input type="text" id="toolSearch" class="form-control" placeholder="Search Tool ID / Product / Make / Model / Size">
+    <div id="toolResults" class="list-group search-results mt-2"></div>
+  </div>
+
+  <!-- Filters -->
+  <div class="row mb-3">
+    <div class="col-md-6 filter-box">
+      <input type="text" id="supplierSearch" class="form-control" placeholder="Filter by Supplier">
+      <div id="supplierResults" class="list-group search-results mt-2"></div>
+    </div>
+    <div class="col-md-6 filter-box">
+      <input type="text" id="siteSearch" class="form-control" placeholder="Filter by Site">
+      <div id="siteResults" class="list-group search-results mt-2"></div>
+    </div>
+  </div>
+
+  <!-- Transactions Table -->
+  <div class="table-wrapper">
+    <table class="table table-bordered table-striped" id="transactionsTable">
+      <thead class="table-dark">
+        <tr>
+          <th>Tool ID</th>
+          <th>Product Name</th>
+          <th>Make</th>
+          <th>Model No</th>
+          <th>Size</th>
+          <th>Site</th>
+          <th>Supplier</th>
+          <th>Rate</th>
+          <th>PO No</th>
+          <th>PO Date</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Export -->
+  <button class="btn btn-success mt-3" onclick="exportExcel()">⬇ Export to Excel</button>
+</div>
+
+<script>
+let selectedTools = [];
+let selectedSupplier = null;
+let selectedSite = null;
+
+// --- Tool Search ---
+document.getElementById("toolSearch").addEventListener("input", async function () {
+  const query = this.value;
+  const resultsDiv = document.getElementById("toolResults");
+  resultsDiv.innerHTML = "";
+  if (query.length < 2) return;
+
+  const res = await fetch("/api/search_tools?query=" + encodeURIComponent(query));
+  const tools = await res.json();
+  tools.forEach(tool => {
+    const item = document.createElement("a");
+    item.className = "list-group-item list-group-item-action";
+    item.textContent = `${tool.tool_id} - ${tool.product_name} (${tool.make || ''}, ${tool.model_no || ''}, ${tool.size || ''})`;
+    item.onclick = () => addTool(tool);
+    resultsDiv.appendChild(item);
+  });
+});
+
+// --- Supplier Search ---
+document.getElementById("supplierSearch").addEventListener("input", async function () {
+  let query = this.value.trim();
+  const resultsDiv = document.getElementById("supplierResults");
+  resultsDiv.innerHTML = "";
+  selectedSupplier = null;
+  if (query.length < 1) return;
+
+  const res = await fetch("/api/search_suppliers?query=" + encodeURIComponent(query));
+  const suppliers = await res.json();
+  suppliers.forEach(s => {
+    const item = document.createElement("a");
+    item.className = "list-group-item list-group-item-action";
+    item.textContent = s.supplier_name;
+    item.onclick = () => {
+      selectedSupplier = s.supplier_name.trim();
+      this.value = s.supplier_name.trim();
+      resultsDiv.innerHTML = "";
+      fetchTransactions();
+    };
+    resultsDiv.appendChild(item);
+  });
+});
+
+// --- Site Search ---
+document.getElementById("siteSearch").addEventListener("input", async function () {
+  const query = this.value;
+  const resultsDiv = document.getElementById("siteResults");
+  resultsDiv.innerHTML = "";
+  selectedSite = null;
+  if (query.length < 1) return;
+
+  const res = await fetch("/api/search_sites?query=" + encodeURIComponent(query));
+  const sites = await res.json();
+  sites.forEach(s => {
+    const item = document.createElement("a");
+    item.className = "list-group-item list-group-item-action";
+    item.textContent = s.site_name;
+    item.onclick = () => {
+      selectedSite = s.site_name;
+      this.value = s.site_name;
+      resultsDiv.innerHTML = "";
+      fetchTransactions();
+    };
+    resultsDiv.appendChild(item);
+  });
+});
+
+// --- Add Tool ---
+function addTool(tool) {
+  if (selectedTools.find(t => t.tool_id === tool.tool_id)) return;
+  selectedTools.push(tool);
+
+  const li = document.createElement("li");
+  li.className = "list-group-item d-flex justify-content-between align-items-center";
+  li.textContent = `${tool.product_name} - ${tool.tool_id}`;
+
+  // Add remove button
+  const btn = document.createElement("button");
+  btn.className = "btn btn-sm btn-danger";
+  btn.textContent = "✖";
+  btn.onclick = () => removeTool(tool.tool_id, li);
+  li.appendChild(btn);
+
+  document.getElementById("selectedTools").appendChild(li);
+  fetchTransactions();
+}
+
+// --- Remove Tool ---
+function removeTool(tool_id, element) {
+  selectedTools = selectedTools.filter(t => t.tool_id !== tool_id);
+  element.remove();
+  fetchTransactions();
+}
+
+// --- Fetch Transactions ---
+async function fetchTransactions() {
+  const tbody = document.querySelector("#transactionsTable tbody");
+  tbody.innerHTML = "";
+
+  if (selectedTools.length === 0) return;
+
+  const res = await fetch("/api/track_records_filtered", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      tool_ids: selectedTools.map(t => t.tool_id),
+      supplier: selectedSupplier,
+      site: selectedSite
+    })
+  });
+
+  if (res.status === 404) {
+    const data = await res.json();
+    alert(data.error);
+    return;
+  }
+
+  const transactions = await res.json();
+  transactions.forEach(tr => {
+    const row = `<tr>
+      <td>${tr.tool_id}</td>
+      <td>${tr.product_name}</td>
+      <td>${tr.make || ''}</td>
+      <td>${tr.model_no || ''}</td>
+      <td>${tr.size || ''}</td>
+      <td>${tr.site_name || ''}</td>
+      <td>${tr.supplier_name || ''}</td>
+      <td>${tr.rate_pu || ''}</td>
+      <td>${tr.po_no || ''}</td>
+      <td>${tr.po_date || ''}</td>
+    </tr>`;
+    tbody.innerHTML += row;
+  });
+}
+
+// --- Export Excel ---
+async function exportExcel() {
+  if (selectedTools.length === 0) {
+    alert("Please select at least one tool.");
+    return;
+  }
+
+  const res = await fetch("/api/export_track_records_filtered", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      tool_ids: selectedTools.map(t => t.tool_id),
+      supplier: selectedSupplier,
+      site: selectedSite
+    })
+  });
+
+  if (!res.ok) {
+    const data = await res.json();
+    alert(data.error || "Error exporting Excel");
+    return;
+  }
+
+  const blob = await res.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "TrackRecords.xlsx";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+</script>
+</body>
+</html>

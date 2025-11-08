@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Delivery Challan</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { margin: 20px; }
+    .form-section { margin-bottom: 20px; }
+    table { margin-top: 20px; }
+    .action-btns button { margin-right: 5px; }
+    input[readonly] { background-color: #f8f9fa; }
+    .dropdown-results { position: absolute; background: white; border: 1px solid #ddd; z-index: 1000; width: 100%; max-height: 200px; overflow-y: auto; }
+    .dropdown-item { padding: 5px 10px; cursor: pointer; }
+    .dropdown-item:hover { background: #f1f1f1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2 class="mb-4">Delivery Challan</h2>
+    
+    <!-- PO & Challan -->
+    <div class="row form-section">
+      <div class="col-md-4">
+        <label class="form-label">PO Number</label>
+        <select id="poNumber" class="form-select">
+          <option value="">--Select PO--</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+      <label class="form-label">Challan Number</label>
+      <input type="text" id="challan_no" class="form-control" placeholder="Enter Challan No">
+     </div>
+     <div class="col-md-4">
+        <label class="form-label">Date</label>
+        <input type="date" id="challanDate" class="form-control">
+      </div>
+    </div>
+
+    <!-- Supplier, Site, Remarks -->
+    <div class="row form-section">
+      <div class="col-md-4">
+        <label class="form-label">Supplier</label>
+        <input type="text" id="supplier" class="form-control" readonly>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Site</label>
+        <input type="text" id="site" class="form-control" readonly>
+      </div>
+      <div class="col-md-4">
+     <label class="form-label">Remarks</label>
+     <textarea id="remarks" class="form-control" rows="1" placeholder="Enter remarks"></textarea>
+    </div>
+    </div>
+
+    <!-- Tools Table -->
+    <div class="d-flex justify-content-between align-items-center mt-4">
+      <h5>Tools</h5>
+      <button type="button" id="addToolBtn" class="btn btn-success btn-sm">+ Add Tool</button>
+    </div>
+    <table class="table table-bordered" id="toolsTable">
+      <thead class="table-light">
+        <tr>
+          <th>Sr No.</th>
+          <th>Tool</th>
+          <th>Make</th>
+          <th>Model</th>
+          <th>Size</th>
+          <th>Qty</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <!-- Buttons -->
+    <button id="createBtn" class="btn btn-success">Create Challan</button>
+    <button id="downloadBtn" class="btn btn-primary">Download Challan</button>
+  </div>
+
+  <script>
+    document.getElementById("challanDate").valueAsDate = new Date();
+
+    // Load PO list
+    async function loadPOs() {
+      let res = await fetch("/get_pos");
+      let data = await res.json();
+      let poSelect = document.getElementById("poNumber");
+      data.forEach(po => {
+        let opt = document.createElement("option");
+        opt.value = po.po_no;
+        opt.textContent = po.po_no;
+        poSelect.appendChild(opt);
+      });
+    }
+
+    // Add new tool row with search box
+    document.getElementById("addToolBtn").addEventListener("click", () => {
+      let tbody = document.querySelector("#toolsTable tbody");
+      let row = document.createElement("tr");
+
+      row.innerHTML = `
+        <td></td>
+        <td style="position: relative;">
+          <input type="text" class="form-control tool-search" placeholder="Search tool...">
+          <div class="dropdown-results d-none"></div>
+          <input type="text" class="form-control mt-1 tool-name d-none" placeholder="Enter Tool Name">
+        </td>
+        <td><input type="text" class="form-control make" readonly></td>
+        <td><input type="text" class="form-control model" readonly></td>
+        <td><input type="text" class="form-control size" readonly></td>
+        <td><input type="number" class="form-control qty" value="1" min="1"></td>
+        <td class="action-btns">
+          <button type="button" class="btn btn-sm btn-danger delete-btn">Delete</button>
+        </td>
+      `;
+      tbody.appendChild(row);
+      updateSrNos();
+    });
+
+    // Handle tool search input
+    document.querySelector("#toolsTable").addEventListener("input", async function(e) {
+      if (e.target.classList.contains("tool-search")) {
+        let query = e.target.value.trim();
+        let dropdown = e.target.nextElementSibling;
+        dropdown.innerHTML = "";
+        if (!query) { dropdown.classList.add("d-none"); return; }
+
+        let res = await fetch(`/api/search_tools?query=${query}`);
+        let data = await res.json();
+
+        if (data.length === 0) {
+          let item = document.createElement("div");
+          item.className = "dropdown-item text-primary";
+          item.textContent = "Other Tool (manual entry)";
+          item.onclick = () => {
+            dropdown.classList.add("d-none");
+            e.target.classList.add("d-none");
+            let row = e.target.closest("tr");
+            row.querySelector(".tool-name").classList.remove("d-none");
+            row.querySelector(".make").readOnly = false;
+            row.querySelector(".model").readOnly = false;
+            row.querySelector(".size").readOnly = false;
+          };
+          dropdown.appendChild(item);
+        } else {
+          data.forEach(t => {
+            let item = document.createElement("div");
+            item.className = "dropdown-item";
+            item.textContent = `${t.product_name} | ${t.make} | ${t.model_no} | ${t.size}`;
+            item.onclick = () => {
+              dropdown.classList.add("d-none");
+              let row = e.target.closest("tr");
+              row.querySelector(".tool-name").classList.add("d-none");
+              row.querySelector(".make").value = t.make;
+              row.querySelector(".model").value = t.model_no;
+              row.querySelector(".size").value = t.size;
+              e.target.value = t.product_name;
+            };
+            dropdown.appendChild(item);
+          });
+          let other = document.createElement("div");
+          other.className = "dropdown-item text-primary";
+          other.textContent = "Other Tool (manual entry)";
+          other.onclick = () => {
+            dropdown.classList.add("d-none");
+            e.target.classList.add("d-none");
+            let row = e.target.closest("tr");
+            row.querySelector(".tool-name").classList.remove("d-none");
+            row.querySelector(".make").readOnly = false;
+            row.querySelector(".model").readOnly = false;
+            row.querySelector(".size").readOnly = false;
+          };
+          dropdown.appendChild(other);
+        }
+        dropdown.classList.remove("d-none");
+      }
+    });
+
+    // Delete action
+    document.querySelector("#toolsTable").addEventListener("click", function(e) {
+      if (e.target.classList.contains("delete-btn")) {
+        e.target.closest("tr").remove();
+        updateSrNos();
+      }
+    });
+
+    // Update serial numbers
+    function updateSrNos() {
+      document.querySelectorAll("#toolsTable tbody tr").forEach((tr, i) => {
+        tr.querySelector("td").innerText = i + 1;
+      });
+    }
+
+    // On PO change → auto-fill tools
+    document.getElementById("poNumber").addEventListener("change", async function() {
+      let poNo = this.value;
+      let tbody = document.querySelector("#toolsTable tbody");
+      tbody.innerHTML = "";
+      if (!poNo) return;
+
+      let res = await fetch(`/get_po_details/${poNo}`);
+      let data = await res.json();
+
+      document.getElementById("supplier").value = data.supplier || "";
+      document.getElementById("site").value = data.site || "";
+
+      data.tools.forEach((tool, i) => {
+        let row = `<tr>
+          <td>${i+1}</td>
+          <td><input type="text" class="form-control tool-search" value="${tool.product_name}" readonly></td>
+          <td><input type="text" class="form-control make" value="${tool.make}" readonly></td>
+          <td><input type="text" class="form-control model" value="${tool.model_no}" readonly></td>
+          <td><input type="text" class="form-control size" value="${tool.size}" readonly></td>
+          <td><input type="number" class="form-control qty" value="${tool.qty}" min="1"></td>
+          <td class="action-btns">
+            <button type="button" class="btn btn-sm btn-danger delete-btn">Delete</button>
+          </td>
+        </tr>`;
+        tbody.insertAdjacentHTML("beforeend", row);
+      });
+    });
+    
+    // ✅ Create challan (new)
+    document.getElementById("createBtn").addEventListener("click", async () => {
+      let items = [];
+      document.querySelectorAll("#toolsTable tbody tr").forEach(row => {
+        let toolName = row.querySelector(".tool-name") && !row.querySelector(".tool-name").classList.contains("d-none")
+                        ? row.querySelector(".tool-name").value
+                        : row.querySelector(".tool-search")?.value;
+
+        items.push({
+          tool_name: toolName,
+          make: row.querySelector(".make")?.value,
+          model: row.querySelector(".model")?.value,
+          size: row.querySelector(".size")?.value,
+          qty: row.querySelector(".qty")?.value
+        });
+      });
+
+      let payload = {
+        po_no: document.getElementById("poNumber").value,
+        challan_no: document.getElementById("challan_no").value,
+        date: document.getElementById("challanDate").value,
+        supplier: document.getElementById("supplier").value,
+        site: document.getElementById("site").value,
+        remarks: document.getElementById("remarks").value,
+        items: items
+      };
+
+      let res = await fetch("/create_challan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      let data = await res.json();
+      if (data.status === "success") {
+        alert(`Challan Created! DC ID: ${data.dc_id}`);
+      } else {
+        alert("Error creating challan");
+      }
+    });
+
+    // Download challan
+    document.getElementById("downloadBtn").addEventListener("click", async () => {
+      let items = [];
+      document.querySelectorAll("#toolsTable tbody tr").forEach(row => {
+        let toolName = row.querySelector(".tool-name") && !row.querySelector(".tool-name").classList.contains("d-none")
+                        ? row.querySelector(".tool-name").value
+                        : row.querySelector(".tool-search")?.value;
+
+        items.push({
+          tool_name: toolName,
+          make: row.querySelector(".make")?.value,
+          model: row.querySelector(".model")?.value,
+          size: row.querySelector(".size")?.value,
+          qty: row.querySelector(".qty")?.value
+        });
+      });
+
+      let payload = {
+        po_no: document.getElementById("poNumber").value,
+        challan_no: document.getElementById("challan_no").value,
+        dc_date: document.getElementById("challanDate").value,
+        supplier: document.getElementById("supplier").value,
+        site: document.getElementById("site").value,
+        remarks: document.getElementById("remarks").value,
+        items: items
+      };
+
+      let res = await fetch("/download_challan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        let blob = await res.blob();
+        let url = window.URL.createObjectURL(blob);
+        let a = document.createElement("a");
+        a.href = url;
+        a.download = `Delivery_Challan_${payload.challan_no || "NA"}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+    });
+
+    // Init
+    loadPOs();
+  </script>
+</body>
+</html>

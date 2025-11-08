@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tools Master</title>
+  <!-- Bootstrap CSS CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background-color: #f8f9fa;
+    }
+    .page-header {
+      margin: 20px 0;
+      text-align: center;
+    }
+    table {
+      background: white;
+    }
+
+    /* Sticky table header */
+    table thead th {
+      position: sticky;
+      top: 0;
+      background-color: #212529; /* same as .table-dark background */
+      color: white;
+      z-index: 10;
+      border-bottom: 2px solid #dee2e6;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .table-responsive {
+      max-height: 500px; /* adjust height as needed */
+      overflow-y: auto;
+    }
+
+    /* Fix tool id header to one line */
+    th:first-child {
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation Bar -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/">Tool Management</a>
+
+      <div class="collapse navbar-collapse">
+        <ul class="navbar-nav ms-auto align-items-center">
+          <li class="nav-item mx-2">
+            <a class="btn btn-primary active" href="/tools">Tools</a>
+          </li>
+          <li class="nav-item mx-2">
+            <a class="btn btn-success" href="/suppliers">Suppliers</a>
+          </li>
+          <li class="nav-item mx-2">
+            <a class="btn btn-info" href="/sites">Sites</a>
+          </li>
+          <li class="nav-item mx-3">
+            <a href="/" class="btn btn-secondary">Home</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h2 class="page-header">Tools Master</h2>
+
+    <!-- Search bar -->
+    <div class="mb-3">
+      <input
+        type="text"
+        id="searchInput"
+        class="form-control"
+        placeholder="Search product name..."
+        onkeyup="filterTools()"
+      />
+    </div>
+
+    <div class="table-responsive shadow-sm rounded">
+      <table class="table table-bordered table-striped table-hover" id="toolsTable">
+        <thead class="table-dark">
+          <tr>
+            <th>Tool ID</th>
+            <th>Product Name</th>
+            <th>Make</th>
+            <th>Model no</th>
+            <th>Size</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if tools %}
+            {% for tool in tools %}
+              <tr>
+                <td>{{ tool.tool_id }}</td>
+                <td>
+                  <a href="{{ url_for('transactions_by_tool', tool_id=tool.tool_id) }}">
+                    {{ tool.product_name }}
+                  </a>
+                </td>
+                <td>{{ tool.make }}</td>
+                <td>{{ tool.model_no }}</td>
+                <td>{{ tool.size }}</td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="text-center">No tools found.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS Bundle CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    function filterTools() {
+      const input = document.getElementById('searchInput');
+      const filter = input.value.toLowerCase();
+      const table = document.getElementById('toolsTable');
+      const trs = table.getElementsByTagName('tr');
+
+      // Start from 1 to skip header row
+      for (let i = 1; i < trs.length; i++) {
+        const td = trs[i].getElementsByTagName('td')[1]; // Product Name column
+        if (td) {
+          const txtValue = td.textContent || td.innerText;
+          trs[i].style.display = txtValue.toLowerCase().includes(filter) ? '' : 'none';
+        }
+      }
+    }
+  </script>
+</body>
+</html>

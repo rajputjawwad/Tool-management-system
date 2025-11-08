@@ -1,0 +1,5 @@
+Flask>=2.0
+Flask-Cors
+psycopg2-binary
+pandas
+openpyxl

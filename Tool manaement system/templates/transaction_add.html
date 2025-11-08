@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Add New Transaction</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+</head>
+<body>
+  <div class="container mt-4">
+    <h2>Add New Transaction</h2>
+    <form method="POST" action="{{ url_for('transaction_add_submit') }}">
+      <div class="mb-3">
+        <label for="tr_id" class="form-label">Transaction ID</label>
+        <input type="text" class="form-control" id="tr_id" name="tr_id" value="{{ next_tr_id }}" readonly />
+      </div>
+
+      <h4>Tool Details</h4>
+      <div class="mb-3">
+        <label for="tool_full" class="form-label">Select Tool (Tool ID - Product Name - Make - Model No - Size)</label>
+        <input list="tools_list" class="form-control" id="tool_full" name="tool_full" placeholder="Select or type tool" autocomplete="off" />
+        <datalist id="tools_list">
+          {% for tool in tools %}
+            <option value="{{ tool.tool_id }} - {{ tool.product_name }} - {{ tool.make }} - {{ tool.model_no }} - {{ tool.size }}"></option>
+          {% endfor %}
+        </datalist>
+        <input type="hidden" id="tool_id" name="tool_id" />
+      </div>
+
+      <div class="mb-3">
+        <label for="product_name" class="form-label">Product Name</label>
+        <input type="text" class="form-control" id="product_name" name="product_name" placeholder="Enter product name (if new tool)" />
+      </div>
+      <div class="mb-3">
+        <label for="make" class="form-label">Make</label>
+        <input type="text" class="form-control" id="make" name="make" placeholder="Enter make (if new tool)" />
+      </div>
+      <div class="mb-3">
+        <label for="model_no" class="form-label">Model No</label>
+        <input type="text" class="form-control" id="model_no" name="model_no" placeholder="Enter model number (if new tool)" />
+      </div>
+      <div class="mb-3">
+        <label for="size" class="form-label">Size</label>
+        <input type="text" class="form-control" id="size" name="size" placeholder="Enter size (if new tool)" />
+      </div>
+
+      <h4>Supplier Details</h4>
+      <div class="mb-3">
+        <label for="supplier_name" class="form-label">Supplier (ID - Name - Contact - GST - Location)</label>
+        <input list="suppliers_list" class="form-control" id="supplier_name" name="supplier_name" placeholder="Select or type supplier" autocomplete="off" required />
+        <datalist id="suppliers_list">
+          {% for supplier in suppliers %}
+            <option value="{{ supplier.supplier_id }} - {{ supplier.supplier_name }} - {{ supplier.contact }} - {{ supplier.gst_no }} - {{ supplier.location }}"></option>
+          {% endfor %}
+        </datalist>
+      </div>
+      <div class="mb-3">
+        <label for="contact" class="form-label">Contact</label>
+        <input type="text" class="form-control" id="contact" name="contact" placeholder="Supplier contact info" />
+      </div>
+      <div class="mb-3">
+        <label for="gst_no" class="form-label">GST No</label>
+        <input type="text" class="form-control" id="gst_no" name="gst_no" placeholder="Supplier GST number" />
+      </div>
+      <div class="mb-3">
+        <label for="supplier_location" class="form-label">Location</label>
+        <input type="text" class="form-control" id="supplier_location" name="supplier_location" placeholder="Supplier location" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Supplier ID (existing or will be created)</label>
+        <div id="supplier_id_display" class="form-text text-primary">N/A</div>
+        <input type="hidden" id="supplier_id" name="supplier_id" />
+      </div>
+
+      <h4>Site Details</h4>
+      <div class="mb-3">
+        <label for="site_full" class="form-label">Select Site (Site ID - Site Name - Location)</label>
+        <input list="sites_list" class="form-control" id="site_full" name="site_full" placeholder="Select or type site" autocomplete="off" required />
+        <datalist id="sites_list">
+          {% for site in sites %}
+            <option value="{{ site.site_id }} - {{ site.site_name }} - {{ site.location }}"></option>
+          {% endfor %}
+        </datalist>
+      </div>
+      <div class="mb-3">
+        <label for="site_name" class="form-label">Site Name</label>
+        <input type="text" class="form-control" id="site_name" name="site_name" placeholder="Enter site name (if new site)" />
+      </div>
+      <div class="mb-3">
+        <label for="site_location" class="form-label">Site Location</label>
+        <input type="text" class="form-control" id="site_location" name="site_location" placeholder="Site location" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Site ID (existing or will be created)</label>
+        <div id="site_id_display" class="form-text text-primary">N/A</div>
+        <input type="hidden" id="site_id" name="site_id" />
+      </div>
+
+      <h4>Purchase Order Details</h4>
+      <div class="mb-3">
+        <label for="po_no" class="form-label">PO No</label>
+        <input type="text" class="form-control" id="po_no" name="po_no" placeholder="Purchase Order Number" required />
+      </div>
+      <div class="mb-3">
+        <label for="rate_pu" class="form-label">Rate Per Unit</label>
+        <input type="number" step="0.01" class="form-control" id="rate_pu" name="rate_pu" placeholder="Enter rate per unit" required />
+      </div>
+      <div class="mb-3">
+        <label for="po_date" class="form-label">PO Date</label>
+        <input type="date" class="form-control" id="po_date" name="po_date" required />
+      </div>
+
+      <button type="submit" class="btn btn-primary">Add Transaction</button>
+      <a href="{{ url_for('transaction_page') }}" class="btn btn-secondary ms-2">Cancel</a>
+    </form>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Tool autocomplete and ID fill
+    const toolFullInput = document.getElementById('tool_full');
+    const toolIdInput = document.getElementById('tool_id');
+    const productNameInput = document.getElementById('product_name');
+    const makeInput = document.getElementById('make');
+    const modelNoInput = document.getElementById('model_no');
+    const sizeInput = document.getElementById('size');
+
+    toolFullInput.addEventListener('change', function() {
+      const val = this.value;
+      const parts = val.split(' - ');
+      if(parts.length === 5){
+        toolIdInput.value = parts[0];
+        productNameInput.value = parts[1];
+        makeInput.value = parts[2];
+        modelNoInput.value = parts[3];
+        sizeInput.value = parts[4];
+      } else {
+        toolIdInput.value = '';
+        productNameInput.value = '';
+        makeInput.value = '';
+        modelNoInput.value = '';
+        sizeInput.value = '';
+      }
+    });
+
+    // Supplier autocomplete and fields fill
+    const supplierInput = document.getElementById('supplier_name');
+    const supplierIdInput = document.getElementById('supplier_id');
+    const contactInput = document.getElementById('contact');
+    const gstInput = document.getElementById('gst_no');
+    const locationInput = document.getElementById('supplier_location');
+    const supplierIdDisplay = document.getElementById('supplier_id_display');
+
+    const suppliers = [
+      {% for supplier in suppliers %}
+      {
+        fullString: "{{ supplier.supplier_id }} - {{ supplier.supplier_name }} - {{ supplier.contact }} - {{ supplier.gst_no }} - {{ supplier.location }}",
+        id: "{{ supplier.supplier_id }}",
+        contact: "{{ supplier.contact }}",
+        gst_no: "{{ supplier.gst_no }}",
+        location: "{{ supplier.location }}"
+      },
+      {% endfor %}
+    ];
+
+    supplierInput.addEventListener('input', () => {
+      const val = supplierInput.value;
+      const found = suppliers.find(s => s.fullString === val);
+      if (found) {
+        supplierIdInput.value = found.id;
+        contactInput.value = found.contact;
+        gstInput.value = found.gst_no;
+        locationInput.value = found.location;
+        supplierIdDisplay.textContent = found.id;
+      } else {
+        supplierIdInput.value = '';
+        contactInput.value = '';
+        gstInput.value = '';
+        locationInput.value = '';
+        supplierIdDisplay.textContent = 'N/A';
+      }
+    });
+
+    // Site autocomplete and fields fill
+    const siteFullInput = document.getElementById('site_full');
+    const siteIdInput = document.getElementById('site_id');
+    const siteNameInput = document.getElementById('site_name');
+    const siteLocationInput = document.getElementById('site_location');
+    const siteIdDisplay = document.getElementById('site_id_display');
+
+    const sites = [
+      {% for site in sites %}
+      {
+        fullString: "{{ site.site_id }} - {{ site.site_name }} - {{ site.location }}",
+        id: "{{ site.site_id }}",
+        site_name: "{{ site.site_name }}",
+        location: "{{ site.location }}"
+      },
+      {% endfor %}
+    ];
+
+    siteFullInput.addEventListener('input', () => {
+      const val = siteFullInput.value;
+      const found = sites.find(s => s.fullString === val);
+      if (found) {
+        siteIdInput.value = found.id;
+        siteNameInput.value = found.site_name;
+        siteLocationInput.value = found.location;
+        siteIdDisplay.textContent = found.id;
+      } else {
+        siteIdInput.value = '';
+        siteNameInput.value = '';
+        siteLocationInput.value = '';
+        siteIdDisplay.textContent = 'N/A';
+      }
+    });
+  </script>
+</body>
+</html>

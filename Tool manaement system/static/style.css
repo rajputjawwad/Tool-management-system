@@ -1,0 +1,131 @@
+body {
+  font-family: Arial, sans-serif;
+  padding: 20px;
+  background: #f9f9f9;
+}
+
+.container-fluid {
+  max-width: 1200px;
+  margin: auto;
+}
+
+/* Header + Top Buttons */
+h2 {
+  font-size: 28px;
+  margin-bottom: 0;
+}
+
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+/* Button Styles */
+.btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: bold;
+}
+
+.btn-primary {
+  background-color: #007bff;
+}
+
+.btn-success {
+  background-color: #28a745;
+}
+
+.btn-secondary {
+  background-color: #6c757d;
+}
+
+.btn-warning {
+  background-color: #ffc107;
+  color: black;
+}
+
+.btn-info {
+  background-color: #17a2b8;
+  color: white;
+}
+
+.btn-outline-secondary {
+  color: #6c757d;
+  border-color: #6c757d;
+}
+
+/* Sections (Search, Update, Track Records) */
+.search-section,
+.update-details-section,
+.track-records-section {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Inputs, Dropdowns */
+.search-section input,
+.update-details-section select,
+.update-details-section input,
+.track-records-section textarea {
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+}
+
+/* Table Wrapper (Scroll + Freeze Header) */
+.table-wrapper {
+  overflow-y: auto;
+  max-height: 500px;
+  border: 1px solid #ddd;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  table-layout: fixed;
+}
+
+th, td {
+  border: 1px solid #ddd;
+  padding: 12px;
+  text-align: left;
+  word-wrap: break-word;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  background-color: #343a40;
+  color: white;
+  z-index: 2;
+}
+
+/* Actions Buttons inside Table */
+td a.btn,
+td button {
+  margin-right: 5px;
+  padding: 5px 10px;
+  font-size: 0.9rem;
+}
+
+/* Small adjustments */
+textarea {
+  width: 100%;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+  .search-section,
+  .update-details-section,
+  .track-records-section {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

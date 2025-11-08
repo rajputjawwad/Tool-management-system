@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sites List</title>
+  <!-- Bootstrap CSS CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background: linear-gradient(135deg, #d4fc79, #96e6a1);
+      overflow-x: hidden;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    h2 { margin: 20px 0; text-align: center; }
+    table { background: white; }
+    table thead th {
+      position: sticky;
+      top: 0;
+      background-color: #212529;
+      color: white;
+      z-index: 10;
+      border-bottom: 2px solid #dee2e6;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .table-responsive { max-height: 500px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
+    <div class="container">
+      <div class="collapse navbar-collapse">
+        <ul class="navbar-nav ms-auto align-items-center">
+          <li class="nav-item mx-2"><a class="btn btn-primary" href="/tools">Tools</a></li>
+          <li class="nav-item mx-2"><a class="btn btn-success" href="/suppliers">Suppliers</a></li>
+          <li class="nav-item mx-2"><a class="btn btn-info active" href="/sites">Sites</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h2>Sites</h2>
+    <div class="d-flex justify-content-end my-3">
+      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSiteModal">Add Site</button>
+    </div>
+
+    <div class="table-responsive shadow-sm rounded">
+      <table class="table table-bordered table-striped table-hover" id="sitesTable">
+        <thead class="table-dark">
+          <tr>
+            <th>Site ID</th>
+            <th>Site Name</th>
+            <th>Location</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if sites %}
+            {% for site in sites %}
+              <tr>
+                <td>{{ site.site_id }}</td>
+                <td>{{ site.site_name }}</td>
+                <td>{{ site.location }}</td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr><td colspan="3" class="text-center">No sites found.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add Site Modal -->
+  <div class="modal fade" id="addSiteModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Add Site</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="addSiteForm">
+            <div class="mb-3">
+              <label for="siteId" class="form-label">Site ID</label>
+              <input type="text" class="form-control" id="siteId" readonly>
+            </div>
+            <div class="mb-3">
+              <label for="siteName" class="form-label">Site Name</label>
+              <input type="text" class="form-control" id="siteName" required>
+            </div>
+            <div class="mb-3">
+              <label for="siteLocation" class="form-label">Location</label>
+              <input type="text" class="form-control" id="siteLocation">
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-primary" onclick="addSite()">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    const addSiteModal = document.getElementById('addSiteModal');
+
+    // Fetch next Site ID on modal show
+    addSiteModal.addEventListener('show.bs.modal', async () => {
+      const siteIdInput = document.getElementById('siteId');
+      siteIdInput.value = "";
+      try {
+        const res = await fetch('/get_next_site_id');
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+        const data = await res.json();
+        siteIdInput.value = data.next_id || "SITE1";
+      } catch(err) {
+        console.error("Fetch error:", err);
+        siteIdInput.value = "";
+      }
+    });
+
+    // Add Site & append to table dynamically
+    async function addSite() {
+      const site_id = document.getElementById('siteId').value;
+      const site_name = document.getElementById('siteName').value.trim();
+      const location = document.getElementById('siteLocation').value.trim();
+
+      if (!site_name) { alert("Site Name is required"); return; }
+
+      try {
+        const res = await fetch('/add_site', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ site_id, site_name, location })
+        });
+        const data = await res.json();
+        alert(data.message);
+
+        if (data.status === 'success') {
+          // Append new row
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${site_id}</td>
+            <td>${site_name}</td>
+            <td>${location}</td>
+          `;
+          sitesTable.appendChild(tr);
+
+          // Reset modal
+          document.getElementById('addSiteForm').reset();
+          bootstrap.Modal.getInstance(addSiteModal).hide();
+        }
+      } catch(err) {
+        console.error(err);
+        alert('Error adding site');
+      }
+    }
+
+    // Search filter
+    document.getElementById("searchInput")?.addEventListener("keyup", function () {
+      const value = this.value.toLowerCase();
+      const rows = document.querySelectorAll("#sitesTable tbody tr");
+      rows.forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(value) ? "" : "none";
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edit Tool</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      padding: 30px;
+      background-color: #f8f9fa;
+    }
+    h2 {
+      font-weight: bold;
+    }
+    .form-container {
+      max-width: 600px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2 class="mb-4 text-center">Edit Tool Details</h2>
+    <div class="form-container">
+      <form id="editForm">
+        <div class="mb-3">
+          <label for="product_name" class="form-label">Product Name</label>
+          <input type="text" id="product_name" name="product_name" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="make" class="form-label">Make</label>
+          <input type="text" id="make" name="make" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label for="model_no" class="form-label">Model No</label>
+          <input type="text" id="model_no" name="model_no" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label for="rate_pu" class="form-label">Rate PU</label>
+          <input type="number" step="0.01" id="rate_pu" name="rate_pu" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label for="supplier_name" class="form-label">Supplier Name</label>
+          <input type="text" id="supplier_name" name="supplier_name" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label for="po_no" class="form-label">PO No</label>
+          <input type="text" id="po_no" name="po_no" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label for="po_date" class="form-label">PO Date</label>
+          <input type="date" id="po_date" name="po_date" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label for="site_name" class="form-label">Site Name</label>
+          <input type="text" id="site_name" name="site_name" class="form-control">
+        </div>
+
+        <div class="d-flex justify-content-between">
+          <button type="submit" class="btn btn-primary">Update Tool</button>
+          <a href="/" class="btn btn-secondary">Back to Dashboard</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const recordId = {{ record_id }};
+    
+    // Fetch tool data and populate form
+    fetch(`/api/records`)
+      .then(res => res.json())
+      .then(data => {
+        const tool = data.find(t => t.record_id === recordId);
+        if (tool) {
+          document.getElementById('product_name').value = tool.product_name || '';
+          document.getElementById('make').value = tool.make || '';
+          document.getElementById('model_no').value = tool.model_no || '';
+          document.getElementById('rate_pu').value = tool.rate_pu || '';
+          document.getElementById('supplier_name').value = tool.supplier_name || '';
+          document.getElementById('po_no').value = tool.po_no || '';
+          document.getElementById('po_date').value = tool.po_date ? tool.po_date.split('T')[0] : '';
+          document.getElementById('site_name').value = tool.site_name || '';
+        } else {
+          alert("Tool not found!");
+          window.location.href = '/';
+        }
+      });
+
+    // Submit update
+    document.getElementById('editForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const updatedData = {
+        product_name: document.getElementById('product_name').value.trim(),
+        make: document.getElementById('make').value.trim(),
+        model_no: document.getElementById('model_no').value.trim(),
+        rate_pu: parseFloat(document.getElementById('rate_pu').value) || 0,
+        supplier_name: document.getElementById('supplier_name').value.trim(),
+        po_no: document.getElementById('po_no').value.trim(),
+        po_date: document.getElementById('po_date').value,
+        site_name: document.getElementById('site_name').value.trim()
+      };
+
+      fetch(`/api/tools/${recordId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedData)
+      })
+        .then(res => res.json())
+        .then(response => {
+          alert(response.message);
+          window.location.href = '/';
+        })
+        .catch(err => {
+          alert("Error updating tool: " + err.message);
+        });
+    });
+  </script>
+</body>
+</html>

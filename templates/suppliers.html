@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Suppliers List</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background: linear-gradient(135deg, #d4fc79, #96e6a1);
+      overflow-x: hidden;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    h1 { margin: 20px 0; text-align: center; }
+    table { background: white; }
+    table thead th {
+      position: sticky;
+      top: 0;
+      background-color: #212529;
+      color: white;
+      z-index: 10;
+      border-bottom: 2px solid #dee2e6;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .table-responsive { max-height: 500px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
+    <div class="container">
+      <div class="collapse navbar-collapse">
+        <ul class="navbar-nav ms-auto align-items-center">
+          <li class="nav-item mx-2"><a class="btn btn-primary" href="/tools">Tools</a></li>
+          <li class="nav-item mx-2"><a class="btn btn-success active" href="/suppliers">Suppliers</a></li>
+          <li class="nav-item mx-2"><a class="btn btn-info" href="/sites">Sites</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h1>Suppliers</h1>
+    <div class="d-flex justify-content-end my-3">
+      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSupplierModal">Add Supplier</button>
+    </div>
+
+    <div class="table-responsive shadow-sm rounded">
+      <table class="table table-bordered table-striped table-hover" id="suppliersTable">
+        <thead class="table-dark">
+          <tr>
+            <th>Supplier ID</th>
+            <th>Supplier Name</th>
+            <th>Contact Person</th>
+            <th>GST No</th>
+            <th>Location</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if suppliers %}
+            {% for supplier in suppliers %}
+              <tr>
+                <td>{{ supplier.supplier_id }}</td>
+                <td>{{ supplier.supplier_name }}</td>
+                <td>{{ supplier.contact }}</td>
+                <td>{{ supplier.gst_no }}</td>
+                <td>{{ supplier.location }}</td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr><td colspan="5" class="text-center">No suppliers found.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add Supplier Modal -->
+  <div class="modal fade" id="addSupplierModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Add Supplier</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="addSupplierForm">
+            <div class="mb-3">
+              <label for="supplierId" class="form-label">Supplier ID</label>
+              <input type="text" class="form-control" id="supplierId" readonly>
+            </div>
+            <div class="mb-3">
+              <label for="supplierName" class="form-label">Supplier Name</label>
+              <input type="text" class="form-control" id="supplierName" required>
+            </div>
+            <div class="mb-3">
+              <label for="contact" class="form-label">Contact Person</label>
+              <input type="text" class="form-control" id="contact">
+            </div>
+            <div class="mb-3">
+              <label for="gstNo" class="form-label">GST No</label>
+              <input type="text" class="form-control" id="gstNo">
+            </div>
+            <div class="mb-3">
+              <label for="location" class="form-label">Location</label>
+              <input type="text" class="form-control" id="location">
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-primary" onclick="addSupplier()">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const addSupplierModal = document.getElementById('addSupplierModal');
+
+    // Auto-fill next supplier ID when modal opens
+    addSupplierModal.addEventListener('show.bs.modal', async () => {
+      const supplierIdInput = document.getElementById('supplierId');
+      supplierIdInput.value = "";
+
+      try {
+        const res = await fetch('/get_next_supplier_id');
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+        const data = await res.json();
+        supplierIdInput.value = data.next_id || "SUP1";
+      } catch(err) {
+        console.error("Fetch error:", err);
+        supplierIdInput.value = "SUP1"; // fallback
+      }
+    });
+
+    // Reset form on modal close
+    addSupplierModal.addEventListener('hidden.bs.modal', () => {
+      document.getElementById('addSupplierForm').reset();
+    });
+
+    // Add Supplier & append to table dynamically
+    async function addSupplier() {
+      const supplier_id = document.getElementById('supplierId').value;
+      const supplier_name = document.getElementById('supplierName').value.trim();
+      const contact = document.getElementById('contact').value.trim();
+      const gst_no = document.getElementById('gstNo').value.trim();
+      const location = document.getElementById('location').value.trim();
+
+      if (!supplier_name) { alert("Supplier Name is required"); return; }
+
+      try {
+        const res = await fetch('/add_supplier', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ supplier_id, supplier_name, contact, gst_no, location })
+        });
+        const data = await res.json();
+        alert(data.message || "Supplier added successfully");
+
+        // Append new row if added
+        if (data.message) {
+          const tbody = document.getElementById('suppliersTable').querySelector('tbody');
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${supplier_id}</td>
+            <td>${supplier_name}</td>
+            <td>${contact}</td>
+            <td>${gst_no}</td>
+            <td>${location}</td>
+          `;
+          tbody.appendChild(tr);
+
+          document.getElementById('addSupplierForm').reset();
+          bootstrap.Modal.getInstance(addSupplierModal).hide();
+        }
+      } catch(err) {
+        console.error(err);
+        alert('Error adding supplier');
+      }
+    }
+  </script>
+</body>
+</html>

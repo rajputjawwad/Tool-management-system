@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rate Master</title>
+  <!-- Bootstrap CSS CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background-color: #f8f9fa;
+    }
+    .page-header {
+      margin: 20px 0;
+      text-align: center;
+    }
+    table {
+      background: white;
+    }
+
+    /* Sticky table header */
+    table thead th {
+      position: sticky;
+      top: 0;
+      background-color: #212529; /* same as .table-dark background */
+      color: white;
+      z-index: 10;
+      border-bottom: 2px solid #dee2e6;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .table-responsive {
+      max-height: 500px; /* adjust height as needed */
+      overflow-y: auto;
+    }
+
+    th:first-child {
+      white-space: nowrap;
+    }
+
+    /* Form styling */
+    form {
+      margin-top: 30px;
+      background: white;
+      padding: 20px;
+      border-radius: 5px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation Bar -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/">Tool Management</a>
+      <div class="collapse navbar-collapse">
+        <ul class="navbar-nav ms-auto align-items-center">
+          <li class="nav-item mx-2">
+            <a class="btn btn-primary active" href="/tools">Tools</a>
+          </li>
+          <li class="nav-item mx-2">
+            <a class="btn btn-success" href="/suppliers">Suppliers</a>
+          </li>
+          <li class="nav-item mx-2">
+            <a class="btn btn-info" href="/sites">Sites</a>
+          </li>
+          <li class="nav-item mx-2">
+            <a class="btn btn-info" href="/rate">Rates</a>
+          </li>
+          <li class="nav-item mx-3">
+            <a href="/" class="btn btn-secondary">Home</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h2 class="page-header">Rates Master</h2>
+
+    <div class="table-responsive shadow-sm rounded">
+      <table class="table table-bordered table-striped table-hover">
+        <thead class="table-dark">
+          <tr>
+            <th>Rate ID</th>
+            <th>Tool ID</th>
+            <th>Supplier ID</th>
+            <th>Site ID</th>
+            <th>Rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if rates %}
+            {% for rate in rates %}
+              <tr>
+                <td>{{ rate.rate_id }}</td>
+                <td>{{ rate.tool_id }}</td>
+                <td>{{ rate.supplier_id }}</td>
+                <td>{{ rate.site_id }}</td>
+                <td>{{ rate.rate_pu }}</td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="text-center">No rates found.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS Bundle CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

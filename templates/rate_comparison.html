@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Tool Rate Comparison</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <style>
+    body {
+      background: linear-gradient(135deg, #d4fc79, #96e6a1);
+      overflow-x: hidden;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .table-container {
+      max-height: 500px; /* vertical scroll height */
+      overflow-x: auto;   /* horizontal scroll */
+      overflow-y: auto;
+    }
+
+    table {
+      width: max-content; /* full width for all columns */
+      min-width: 100%;
+      border-collapse: collapse;
+      table-layout: auto;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background-color: #343a40;
+      color: white;
+      z-index: 2;
+      white-space: nowrap;
+      text-align: center;
+      padding: 8px;
+    }
+
+    tbody td {
+      white-space: nowrap;
+      text-align: center;
+      padding: 8px;
+    }
+  </style>
+</head>
+<body class="bg-light">
+
+<div class="container mt-4">
+  <h2 class="mb-4 text-center">🔧 Tool Rate Comparison</h2>
+
+  <!-- 🔎 Search bar -->
+  <div class="mb-3 text-end">
+    <input type="text" id="searchBar" class="form-control w-25 d-inline-block" placeholder="Search Tool ID / Product Name">
+  </div>
+
+  <div class="table-container">
+    <table class="table table-bordered table-striped" id="rateTable">
+      <thead class="table-dark">
+        <tr id="tableHead">
+          <th>Sr. No.</th>
+          <th>Tool ID</th>
+          <th>Product Name</th>
+          <th>Make</th>
+          <th>Model No</th>
+          <th>Size</th>
+          <th>Best Rate</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <!-- Data loads here -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+$(document).ready(function () {
+  let allData = []; // store all rows globally
+
+  function renderTable(data) {
+    if (!data.length) {
+      $("#tableBody").html('<tr><td colspan="8">No Data Found</td></tr>');
+      return;
+    }
+
+    // --- Determine supplier columns dynamically ---
+    const indexCols = ["tool_id", "product_name", "make", "model_no", "size", "Best Rate"];
+    const suppliers = Object.keys(data[0]).filter(key => !indexCols.includes(key));
+
+    // --- Build table header ---
+    let headHtml = `
+      <th>Sr. No.</th>
+      <th>Tool ID</th>
+      <th>Product Name</th>
+      <th>Make</th>
+      <th>Model No</th>
+      <th>Size</th>
+    `;
+    suppliers.forEach(s => headHtml += `<th>${s}</th>`);
+    headHtml += "<th>Best Rate</th>";
+    $("#tableHead").html(headHtml);
+
+    // --- Build table body ---
+    let bodyHtml = "";
+    data.forEach((row, index) => {
+      bodyHtml += "<tr>";
+      bodyHtml += `<td>${index + 1}</td>`; // Sr. No.
+      bodyHtml += `<td>${row.tool_id || "-"}</td>`;
+      bodyHtml += `<td>${row.product_name || "-"}</td>`;
+      bodyHtml += `<td>${row.make || "-"}</td>`;
+      bodyHtml += `<td>${row.model_no || "-"}</td>`;
+      bodyHtml += `<td>${row.size || "-"}</td>`;
+      suppliers.forEach(s => {
+        const rate = row[s];
+        bodyHtml += `<td>${rate != null && rate !== 0 ? rate : "-"}</td>`;
+      });
+      bodyHtml += `<td><b>${row["Best Rate"] != null ? row["Best Rate"] : "-"}</b></td>`;
+      bodyHtml += "</tr>";
+    });
+    $("#tableBody").html(bodyHtml);
+  }
+
+  // --- Fetch data from backend ---
+  $.getJSON("/api/rate_comparison", function (data) {
+    allData = data;
+    renderTable(allData);
+  });
+
+  // --- Search filter ---
+  $("#searchBar").on("keyup", function () {
+    const searchText = $(this).val().toLowerCase();
+    const filtered = allData.filter(row =>
+      (row.tool_id && row.tool_id.toLowerCase().includes(searchText)) ||
+      (row.product_name && row.product_name.toLowerCase().includes(searchText))
+    );
+    renderTable(filtered);
+  });
+});
+</script>
+
+</body>
+</html>

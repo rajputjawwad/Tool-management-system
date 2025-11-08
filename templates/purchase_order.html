@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Create Purchase Order</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body { background:#f8f9fa; }
+.hidden { display:none; }
+.table td { vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="container mt-4">
+  <h3 class="mb-3">📝 Create Purchase Order</h3>
+  <form id="poForm">
+    <div class="row mb-3">
+      <div class="col-md-3">
+        <label>PO Number</label>
+        <input type="text" class="form-control" id="po_no" name="po_no" required>
+      </div>
+      <div class="col-md-3">
+        <label>PO Date</label>
+        <input type="date" class="form-control" id="po_date" name="po_date" required>
+      </div>
+      <div class="col-md-3">
+        <label>Quote Date</label>
+        <input type="date" class="form-control" id="quote_date" name="quote_date" readonly>
+      </div>
+      <div class="col-md-3">
+        <label>Vendor Quote No</label>
+        <input type="text" class="form-control" id="vendor_quote_no" name="vendor_quote_no" value="Email" readonly>
+      </div>
+      <div class="col-md-3 mt-2">
+        <label>Amend No</label>
+        <input type="number" class="form-control" id="amend_no" name="amend_no" placeholder="Enter Amend No or leave blank">
+      </div>
+    </div>
+
+    <div class="row mb-3">
+    <div class="col-md-6">
+    <label>Supplier</label>
+    <select class="form-select" id="supplier_name" name="supplier_name" required>
+      <option value="">-- Select Supplier --</option>
+      {% for s in suppliers %}
+        <option value="{{s}}">{{s}}</option>
+      {% endfor %}
+    </select>
+    </div>
+    <div class="col-md-6">
+    <label>Site</label>
+    <select class="form-select" id="site_name" name="site_name" required>
+      <option value="">-- Select Site --</option>
+      {% for s in sites %}
+        <option value="{{s}}">{{s}}</option>
+      {% endfor %}
+    </select>
+     </div>
+  </div>
+
+    <div class="mb-3">
+      <label>Requested By</label>
+      <input type="text" class="form-control" id="requested_by" name="requested_by" required>
+    </div>
+
+    <hr>
+    <h5>Tools</h5>
+    <table class="table table-bordered" id="toolsTable">
+      <thead>
+        <tr>
+          <th>Other Tool</th>
+          <th>Tool</th>
+          <th>Make</th>
+          <th>Model No</th>
+          <th>Size</th>
+          <th>Qty</th>
+          <th>Rate</th>
+          <th>Total</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <button type="button" class="btn btn-primary mb-3" id="addTool">➕ Add Tool</button>
+
+    <div class="mb-3">
+      <p>Subtotal: <span id="subtotal">0</span></p>
+      <p>GST (9%): <span id="gst">0</span></p>
+      <p>SGST (9%): <span id="sgst">0</span></p>
+      <h5>Grand Total: <span id="grand_total">0</span></h5>
+    </div>
+
+    <button type="submit" class="btn btn-success">✅ Create PO</button>
+    <button type="button" id="DownloadPoBtn" class="btn btn-info">👁 Download PO</button>
+  </form>
+</div>
+
+<script>
+const quoteDate = document.getElementById('quote_date');
+quoteDate.value = new Date().toISOString().split('T')[0];
+
+// --- Tool table ---
+const toolsTable = document.querySelector('#toolsTable tbody');
+const toolsList = {{ tools | tojson }};
+
+function addToolRow(toolObj=null) {
+  const tr = document.createElement('tr');
+  const t = toolObj || {product_name:'', make:'', model_no:'', size:'', qty:1, rate:0};
+
+  tr.innerHTML = `
+    <td><input type="checkbox" class="form-check-input other_tool"></td>
+    <td>
+      <input type="text" class="form-control tool_input" list="tools_datalist" value="${t.product_name}">
+      <datalist id="tools_datalist">
+        ${toolsList.map(tool => `<option 
+            data-product="${tool.product_name}" 
+            data-make="${tool.make}" 
+            data-model="${tool.model_no}" 
+            data-size="${tool.size}" 
+            value="${tool.product_name} - ${tool.make} - ${tool.model_no} - ${tool.size}"></option>`).join('')}
+      </datalist>
+    </td>
+    <td><input type="text" class="form-control make" value="${t.make}" readonly></td>
+    <td><input type="text" class="form-control model" value="${t.model_no}" readonly></td>
+    <td><input type="text" class="form-control size" value="${t.size}" readonly></td>
+    <td><input type="number" class="form-control qty" value="${t.qty}" min="1"></td>
+    <td><input type="number" class="form-control rate" value="${t.rate}" min="0" step="0.01"></td>
+    <td class="total">0</td>
+    <td><button type="button" class="btn btn-danger btn-sm removeTool">❌</button></td>
+  `;
+
+  const toolInput = tr.querySelector('.tool_input');
+  const makeInput = tr.querySelector('.make');
+  const modelInput = tr.querySelector('.model');
+  const sizeInput = tr.querySelector('.size');
+  const otherCheckbox = tr.querySelector('.other_tool');
+
+  otherCheckbox.addEventListener('change', () => {
+    const manual = otherCheckbox.checked;
+    [toolInput, makeInput, modelInput, sizeInput].forEach(input => input.readOnly = !manual);
+    if(!manual){
+      const selectedOption = Array.from(toolInput.list.options)
+        .find(opt => opt.value === toolInput.value);
+      if(selectedOption){
+        toolInput.value = selectedOption.dataset.product;
+        makeInput.value = selectedOption.dataset.make;
+        modelInput.value = selectedOption.dataset.model;
+        sizeInput.value = selectedOption.dataset.size;
+      } else {
+        makeInput.value = '';
+        modelInput.value = '';
+        sizeInput.value = '';
+      }
+    }
+  });
+
+  toolInput.addEventListener('change', () => {
+    if(!otherCheckbox.checked){
+      const selectedOption = Array.from(toolInput.list.options)
+        .find(opt => opt.value === toolInput.value || 
+                     opt.value === `${toolInput.value} - ${makeInput.value} - ${modelInput.value} - ${sizeInput.value}`);
+      if(selectedOption){
+        toolInput.value = selectedOption.dataset.product;
+        makeInput.value = selectedOption.dataset.make;
+        modelInput.value = selectedOption.dataset.model;
+        sizeInput.value = selectedOption.dataset.size;
+      }
+    }
+  });
+
+  tr.querySelectorAll('.qty, .rate').forEach(i => i.addEventListener('input', recalcTotals));
+  tr.querySelector('.removeTool').addEventListener('click', ()=>{tr.remove(); recalcTotals();});
+  toolsTable.appendChild(tr);
+  recalcTotals();
+}
+
+document.getElementById('addTool').addEventListener('click', ()=>addToolRow());
+
+function recalcTotals(){
+  let subtotal=0;
+  toolsTable.querySelectorAll('tr').forEach(tr=>{
+    const qty=parseFloat(tr.querySelector('.qty').value)||0;
+    const rate=parseFloat(tr.querySelector('.rate').value)||0;
+    const total=qty*rate;
+    tr.querySelector('.total').textContent=total.toFixed(2);
+    subtotal+=total;
+  });
+  const gst=subtotal*0.09, sgst=subtotal*0.09;
+  document.getElementById('subtotal').textContent=subtotal.toFixed(2);
+  document.getElementById('gst').textContent=gst.toFixed(2);
+  document.getElementById('sgst').textContent=sgst.toFixed(2);
+  document.getElementById('grand_total').textContent=(subtotal+gst+sgst).toFixed(2);
+}
+
+// --- Submit PO ---
+document.getElementById('poForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const tools=[]
+  toolsTable.querySelectorAll('tr').forEach(tr=>{
+    tools.push({
+      product_name: tr.querySelector('.tool_input').value,
+      make: tr.querySelector('.make').value,
+      model_no: tr.querySelector('.model').value,
+      size: tr.querySelector('.size').value,
+      qty: parseFloat(tr.querySelector('.qty').value)||0,
+      rate: parseFloat(tr.querySelector('.rate').value)||0,
+      is_other: tr.querySelector('.other_tool').checked
+    });
+  });
+
+  const amendNoVal = document.getElementById('amend_no').value;
+  const data={
+    po_no: document.getElementById('po_no').value,
+    po_date: document.getElementById('po_date').value,
+    quote_date: document.getElementById('quote_date').value,
+    vendor_quote_no: "Email",
+    supplier_name: document.getElementById('supplier_name').value,
+    site_name: document.getElementById('site_name').value,
+
+    requested_by: document.getElementById('requested_by').value,
+    amend_no: amendNoVal ? parseInt(amendNoVal) : null,
+    tools: tools
+  };
+
+  const res = await fetch('/purchase_order', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(data)
+  });
+  const result = await res.json();
+
+  if(result.status === "error"){
+    alert("Error: " + result.message);
+  } else {
+    alert("✅ PO created successfully!");
+  }
+});
+
+// --- Download PO ---
+document.getElementById("DownloadPoBtn").addEventListener("click", async () => {
+  const tools = [];
+  toolsTable.querySelectorAll("tr").forEach(tr => {
+    tools.push({
+      desc: tr.querySelector(".tool_input").value,
+      make: tr.querySelector(".make").value,
+      qty: parseFloat(tr.querySelector(".qty").value),
+      rate: parseFloat(tr.querySelector(".rate").value)
+    });
+  });
+
+  const amendNoVal = document.getElementById('amend_no').value;
+  const data = {
+    po_no: document.getElementById('po_no').value,
+    po_date: document.getElementById('po_date').value,
+    quote_date: document.getElementById('quote_date').value,
+    supplier: document.getElementById('supplier_name').value,
+    site: document.getElementById('site_name').value,
+
+    requested_by: document.getElementById('requested_by').value,
+    amend_no: amendNoVal ? parseInt(amendNoVal) : null,
+    tools: tools
+  };
+
+  const response = await fetch("/download_po", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  });
+
+  if (response.ok) {
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `PO_${data.po_no}.xlsx`; // correct filename
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    
+    URL.revokeObjectURL(url);
+  } else {
+    alert("Download failed!");
+  }
+});
+</script>
+</body>
+</html>

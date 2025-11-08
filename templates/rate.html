@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rate List</title>
+  <!-- Bootstrap CSS CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background: linear-gradient(135deg, #d4fc79, #96e6a1);
+      overflow-x: hidden;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .page-header {
+      margin: 20px 0;
+      text-align: center;
+    }
+    table {
+      background: white;
+    }
+
+    /* Sticky table header */
+    table thead th {
+      position: sticky;
+      top: 0;
+      background-color: #212529;
+      color: white;
+      z-index: 10;
+      border-bottom: 2px solid #dee2e6;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .table-responsive {
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    th:first-child {
+      white-space: nowrap;
+    }
+
+    /* Form styling */
+    form {
+      margin-top: 30px;
+      background: white;
+      padding: 20px;
+      border-radius: 5px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation Bar -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
+    <div class="container">
+      <div class="collapse navbar-collapse">
+        <ul class="navbar-nav ms-auto align-items-center">
+          <li class="nav-item mx-2">
+            <a class="btn btn-primary active" href="/tools">Tools</a>
+          </li>
+          <li class="nav-item mx-2">
+            <a class="btn btn-success" href="/suppliers">Suppliers</a>
+          </li>
+          <li class="nav-item mx-2">
+            <a class="btn btn-info" href="/sites">Sites</a>
+          </li>
+          <li class="nav-item mx-2">
+            <a class="btn btn-info" href="/rate">Rates</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h2 class="page-header">Rates</h2>
+
+    <!-- 🔍 Search Bar -->
+    <div class="mb-3">
+      <input 
+        type="text" 
+        id="toolSearch" 
+        class="form-control" 
+        placeholder="Search by Product Name, Make, Model No, or Size..."
+      >
+    </div>
+
+    <div class="table-responsive shadow-sm rounded">
+      <table class="table table-bordered table-striped table-hover" id="rateTable">
+        <thead class="table-dark">
+          <tr>
+            <th>Rate ID</th>
+            <th>Product Name</th>
+            <th>Make</th>
+            <th>Model No</th>
+            <th>Size</th>
+            <th>Supplier Name</th>
+            <th>Rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if rates %}
+            {% for rate in rates %}
+              <tr>
+                <td>{{ rate.rate_id }}</td>
+                <td>{{ rate.product_name }}</td>
+                <td>{{ rate.make }}</td>
+                <td>{{ rate.model_no }}</td>
+                <td>{{ rate.size }}</td>
+                <td>{{ rate.supplier_name }}</td>
+                <td>{{ rate.rate_pu }}</td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="8" class="text-center">No rates found.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS Bundle CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- 🔍 Live Search Script -->
+  <script>
+    document.getElementById("toolSearch").addEventListener("keyup", function() {
+      let input = this.value.toLowerCase();
+      let rows = document.querySelectorAll("#rateTable tbody tr");
+
+      rows.forEach(row => {
+        let product = row.cells[1].textContent.toLowerCase();
+        let make = row.cells[2].textContent.toLowerCase();
+        let model = row.cells[3].textContent.toLowerCase();
+        let size = row.cells[4].textContent.toLowerCase();
+
+        if (product.includes(input) || make.includes(input) || model.includes(input) || size.includes(input)) {
+          row.style.display = "";
+        } else {
+          row.style.display = "none";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
